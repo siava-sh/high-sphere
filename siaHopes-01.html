@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title> Grass Was Greener </title>
+<link rel="icon" href="./favicon.png">
+<link rel="stylesheet" href="./siastyle.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+</head>
+
+<body>
+
+<button id="btn">▶ PLAY</button>
+<audio id="audio" src="https://ts2.tarafdari.com/contents/user235807/content-sound/high_hopes.mp3" preload="auto"></audio>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(
+    50,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    100
+);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true , alpha: true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.7;
+document.body.appendChild(renderer.domElement);
+
+
+new THREE.TextureLoader().load('./02.jpg', tex => {
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    scene.environment = tex;
+});
+
+const material = new THREE.MeshPhysicalMaterial({
+    transmission: 1,
+    thickness: 4,
+    roughness: 0,
+    metalness: 0.7,
+    ior: 1.55,
+    clearcoat: 1,
+    envMapIntensity: 3,
+    specularIntensity: 3
+});
+
+const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(1.5, 119, 119),
+    material
+);
+scene.add(sphere);
+
+
+const lightGroup = new THREE.Group();
+scene.add(lightGroup);
+
+[0xff0080, 0x00ffff, 0xffcc00].forEach((c, i) => {
+    const l = new THREE.PointLight(c, 35, 40);
+    l.position.set(
+        Math.cos(i * 2) * 6,
+        Math.sin(i * 2) * 4,
+        Math.sin(i * 2) * 6
+    );
+    lightGroup.add(l);
+});
+
+
+const audio = document.getElementById('audio');
+const btn = document.getElementById('btn');
+
+let playing = false;
+let angle = 0;
+let speed = 0;
+
+
+btn.onclick = async () => {
+    if (!playing) {
+        await audio.play();
+        playing = true;
+        btn.textContent = '⏸ PAUSE';
+    } else {
+        audio.pause();
+        playing = false;
+        btn.textContent = '▶ PLAY';
+    }
+};
+
+
+function animate() {
+    requestAnimationFrame(animate);
+
+
+    speed += (playing ? 1 : 0 - speed) * 0.03;
+
+    angle += 0.006 * speed;
+
+    camera.position.x = Math.sin(angle) * 5;
+    camera.position.z = Math.cos(angle) * 5;
+    camera.position.y = Math.sin(angle * 0.6) * 0.4;
+    camera.lookAt(0, 0, 0);
+
+    sphere.rotation.y += 0.0005 * speed;
+    lightGroup.rotation.y += 0.0008 * speed;
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
